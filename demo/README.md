@@ -7,4 +7,4 @@ pip install -e ".[demo]"
 streamlit run demo/app.py
 ```
 
-Works offline against a pre-cloned local repository. Implemented in milestone M11.
+Works offline against a pre-cloned local repository. Implemented in build step S11.

@@ -9,7 +9,8 @@
 | Language / runtime | Python ≥ 3.10, standard library for the core |
 | Python package name | `trigram_delta` |
 
-This document is the **single implementation reference** for the project. It turns the SDLC
+This document is the **single implementation reference** for the project and the contract
+between group members. It turns the SDLC
 specification into concrete modules, file paths, data structures, function signatures, algorithms
 and test plans. If this document and the SDLC disagree, **this document wins**. Every intentional
 deviation is listed with its reason in [§14](#14-deviations-from-the-sdlc-reference).
@@ -33,7 +34,7 @@ deviation is listed with its reason in [§14](#14-deviations-from-the-sdlc-refer
 10. [Testing and Verification Strategy](#10-testing-and-verification-strategy)
 11. [Benchmarking Design](#11-benchmarking-design)
 12. [Coding Standards and Tooling](#12-coding-standards-and-tooling)
-13. [Implementation Plan and Milestones](#13-implementation-plan-and-milestones)
+13. [Implementation Plan, Build Steps and Work Split](#13-implementation-plan-build-steps-and-work-split)
 14. [Deviations from the SDLC Reference](#14-deviations-from-the-sdlc-reference)
 15. [Requirements Traceability Matrix](#15-requirements-traceability-matrix)
 16. [Risks and Mitigations](#16-risks-and-mitigations)
@@ -1101,30 +1102,94 @@ point for small files) are discussed in the report, following SDLC §6.4.
 | Rebuilding `''.join(chunks)` on every query | `LineStore.text()` cache |
 
 ### 12.4 Git workflow
-Feature branches named `m<N>-<topic>`, merged into `main`. CI must pass before merging. Commit
-messages follow the conventional style (`feat:`, `fix:`, `test:`, `docs:`, `bench:`).
+Branches are named `s<N>-<topic>` after the build step (§13.1) and merged into `main` through pull
+requests with at least one review. CI must pass before merging. Commit messages follow the
+conventional style (`feat:`, `fix:`, `test:`, `docs:`, `bench:`). See §13.3 for the group rules.
 
 ---
 
-## 13. Implementation Plan and Milestones
+## 13. Implementation Plan, Build Steps and Work Split
 
-Each milestone ends with a **Definition of Done (DoD)**. Milestones are implemented in this order.
-SDLC sprint mapping: Sprint 1 = M0–M3, Sprint 2 = M4–M7, Sprint 3 = M8–M11.
+**Naming convention.** **M1–M11** always means a *module* (§6). **S0–S11** always means a *build
+step* (§13.1). Use these labels in branch names, pull requests and group discussions so that
+"M7" (the Line-Delta engine) is never confused with "S7" (edge-case and fuzz tests).
 
-| # | Milestone | Deliverables | DoD |
-|---|---|---|---|
-| M0 | Scaffolding | `pyproject.toml`, package skeleton, Makefile, CI, `.gitignore`, move the SDLC docx to `docs/reference/` | `pip install -e .[dev]` works, `pytest` runs (0 tests), lint is clean |
-| M1 | Core text & trigrams | `core/text.py`, `core/trigrams.py`, unit tests | All unit tests pass, including the splice postcondition property test (seeded, 2,000 cases) |
-| M2 | LineStore, config, stats, errors, protocol, bucket sort | `core/*` | Unit tests pass, mypy strict is clean |
-| M3 | Oracle + contract tests | `engines/oracle.py`, `tests/engines/test_contract.py` | The oracle passes the contract suite |
-| M4 | Baseline | `engines/baseline.py` | Contract suite passes, plus the baseline's own tests |
-| M5 | Line-Delta | `engines/delta.py` | Contract suite passes, plus delta-specific tests |
-| M6 | Watcher mode | `diffing/line_diff.py`, `update_file_full` in both engines | `test_line_diff` and TC-15 pass |
-| M7 | Edge cases + fuzzer | `tests/edge_cases`, `tests/fuzz` | TC-01…TC-15 pass, 3,000-op fuzz at seed 42 has 0 mismatches, slow seeds pass |
-| M8 | Git replay | `replay/*`, parser fixtures, integration test | 1,000 Flask commits replay with `--verify` and no divergence |
-| M9 | Benchmark harness | `bench/*` (except plots), `repos.json`, `benchmarks/README.md` | One full run on Flask writes all CSVs and `meta.json`, and the consistency check passes |
-| M10 | Plots + full runs | `bench/plots.py`; runs on flask, requests and redis | 4 PNGs per repository, numbers taken only from real runs |
-| M11 | Demo + docs | `demo/app.py`, README, report figures | The 5-minute demo script runs offline end to end |
+### 13.1 Build steps
+
+Each step ends with a **Definition of Done (DoD)**. A step may start as soon as the steps in
+"Depends on" are merged. It does not have to wait for the steps before it in the table.
+SDLC sprint mapping: Sprint 1 = S0–S3, Sprint 2 = S4–S7, Sprint 3 = S8–S11.
+
+| Step | Name | Modules | Deliverables | Depends on | DoD |
+|---|---|---|---|---|---|
+| S0 | Scaffolding | — | `pyproject.toml`, package skeleton, Makefile, CI, `.gitignore`, SDLC docx moved to `docs/reference/` | — | `pip install -e .[dev]` works, smoke test passes, lint is clean |
+| S1 | Core text & trigrams | M1, M2 | `core/text.py`, `core/trigrams.py`, unit tests | S0 | All unit tests pass, including the splice postcondition property test (seeded, 2,000 cases) |
+| S2 | Shared core | M3, M4 | `core/line_store.py`, `config.py`, `stats.py`, `errors.py`, `protocol.py`, `compaction.py`, unit tests | S1 | Unit tests pass, mypy strict is clean. **Core API frozen** (§13.3) |
+| S3 | Oracle + contract tests | M5 | `engines/oracle.py`, `tests/engines/test_contract.py` | S2 | The oracle passes the contract suite |
+| S4 | Baseline engine | M6 | `engines/baseline.py`, baseline-specific tests | S3 | Contract suite passes, plus the baseline's own tests |
+| S5 | Line-Delta engine | M7 | `engines/delta.py`, delta-specific tests | S3 | Contract suite passes, plus delta-specific tests |
+| S6 | Watcher mode | M8 (+ M6, M7) | `diffing/line_diff.py`, `update_file_full` in both engines | S1 (M8 itself); S4 + S5 (engine wiring) | `test_line_diff` and TC-15 pass |
+| S7 | Edge cases + fuzzer | tests for M5–M8 | `tests/edge_cases`, `tests/fuzz` | S4, S5, S6 | TC-01…TC-15 pass, 3,000-op fuzz at seed 42 has 0 mismatches, slow seeds pass |
+| S8 | Git replay | M9 | `replay/*`, parser fixtures, integration test | S2 (develop against the Oracle) | 1,000 Flask commits replay with `--verify` and no divergence |
+| S9 | Benchmark harness | M10 (except plots) | `bench/*`, `repos.json`, `benchmarks/README.md` | S8 (develop against the Oracle); S4 + S5 for real runs | One full run on Flask writes all CSVs and `meta.json`, and the consistency check passes |
+| S10 | Plots + full runs | M10 (plots) | `bench/plots.py`; runs on flask, requests and redis | S7, S9 | 4 PNGs per repository, numbers taken only from real runs |
+| S11 | Demo + docs | M11 | `demo/app.py`, README, report figures | S8 (develop against the Oracle); S4 + S5 for the final demo | The 5-minute demo script runs offline end to end |
+
+### 13.2 Module dependencies and work packages
+
+```
+          M1 text ──► M2 trigrams
+            │            │
+            ▼            ▼
+          M3 line_store   M4 protocol/config/stats/errors/compaction
+            │            │
+            └─────┬──────┘                 M8 line_diff (needs only M1)
+                  ▼
+     ┌────────────┼────────────┐
+     ▼            ▼            ▼
+  M5 oracle   M6 baseline   M7 delta  ◄── M8
+     │            │            │
+     └────────────┼────────────┘
+                  ▼
+             M9 replay  (needs M1, M3, M4 + any engine)
+                  │
+          ┌───────┴───────┐
+          ▼               ▼
+     M10 bench        M11 demo
+```
+
+Once S2 is merged, the remaining work splits into **three packages that can run in parallel**,
+because every package codes only against the `TrigramIndex` protocol. The Oracle (S3) stands in
+for the real engines until they are finished.
+
+| Package | Steps | Modules | Profile | Owner(s) |
+|---|---|---|---|---|
+| **WP-A: Engines & correctness** | S3, S4, S5, S6, S7 | M5, M6, M7, M8 + edge-case and fuzz tests | Core algorithm; needs the deepest understanding of §7–§9 | _TBD_ |
+| **WP-B: Git replay & benchmarks** | S8, S9, S10 | M9, M10 | Git, parsing, measurement, plotting | _TBD_ |
+| **WP-C: Demo & documentation** | S11, report, slides | M11, `docs/report`, `docs/slides` | Streamlit UI, writing the report and viva deck | _TBD_ |
+
+S0–S2 (the shared core) should be done first, by one person or together as a group, because
+every package depends on it.
+
+**Suggested hand-offs**
+- WP-A tells WP-B and WP-C when S4 and S5 are merged, so they can swap the Oracle for the real
+  engines.
+- WP-B gives WP-C the plots (S10) for the report and slides.
+- WP-A writes the report's algorithm, proof and verification chapters (§7–§10). WP-B writes the
+  evaluation chapter. WP-C writes the rest and assembles the report.
+
+### 13.3 Integration rules for the group
+
+1. **The core API is frozen after S2.** Changing any signature in `core/` (M1–M4) needs a pull
+   request that the whole group reviews, and this document must be updated in the same PR.
+2. **Code only against the protocol.** Replay, bench and demo code must never import engine
+   internals, only `TrigramIndex`, `IndexConfig`, `IndexStats` and `ENGINE_REGISTRY`.
+3. **One step per branch.** Name branches `s<N>-<topic>` (for example `s5-delta-engine`), open a
+   pull request into `main`, and get at least one review from someone outside the work package.
+   CI must be green before merging.
+4. **This document is the contract.** If an implementation needs to differ from it, update this
+   document in the same PR and add the change to §14.
+5. **Tests are part of the deliverable.** A step is done only when its DoD tests are merged.
 
 ---
 

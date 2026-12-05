@@ -29,5 +29,5 @@ make lint      # ruff + mypy
 
 ## Status
 
-Scaffolding in place (milestone M0). Modules are implemented in the order given in
+Scaffolding in place (build step S0). Modules (M1–M11) are built in the steps (S0–S11) given in
 `docs/DESIGN.md` §13.

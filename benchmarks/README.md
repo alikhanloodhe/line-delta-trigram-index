@@ -7,4 +7,4 @@ Git-history replay benchmark (see `docs/DESIGN.md` §11).
 - `cache/` — cached per-commit diffs (gitignored).
 - `results/` — run outputs: CSV, `meta.json`, plots (gitignored).
 
-Exact reproduction commands are added in milestone M9.
+Exact reproduction commands are added in build step S9.
