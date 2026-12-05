@@ -440,7 +440,10 @@ class LineStore:
     def text(self, fid: int) -> str                             # cached join, O(L) on a cache miss
     def chunks(self, fid: int) -> Sequence[str]                 # read-only view
     def line_count(self, fid: int) -> int
-    def __contains__(self, fid: int) -> bool
+    def char_count(self, fid: int) -> int                       # len(text(fid)), uses the cache
+    def cached_text_chars(self) -> int                          # chars held in the cache (memory reporting)
+    def __contains__(self, fid: object) -> bool
+    def __len__(self) -> int
     def ids(self) -> list[int]                                  # sorted live fids
 ```
 
@@ -450,7 +453,9 @@ engines use the same `LineStore`, so the cache affects them equally. It can be t
 `IndexConfig.cache_text=False`, and the memory pass reports its size separately.
 
 **Validation.** An unknown `fid` raises `UnknownFileError`. A range that does not satisfy
-`0 ≤ start ≤ end ≤ line_count` raises `InvalidRangeError`.
+`0 ≤ start ≤ end ≤ line_count` raises `InvalidRangeError`, and the file is left unchanged.
+`add` with a fid that is already present raises `IndexStateError`. The lower-level functions in
+M1 raise a plain `ValueError` for bad ranges (`InvalidRangeError` is a subclass of it).
 
 ### M4 — `core/protocol.py`, `config.py`, `stats.py`, `errors.py`, `compaction.py`
 
@@ -461,6 +466,11 @@ class IndexConfig:
     min_compact_entries: int = 64     # floor on the trigger, so tiny indexes do not compact constantly
     auto_compact: bool = True
     cache_text: bool = True
+    # validated in __post_init__ (0 < tau < 1, min_compact_entries >= 1).
+    # tau is also stored as an exact fraction: in floating point 0.1 * 30 == 3.0000000000000004.
+
+    def compaction_threshold(self, main_entries: int) -> int   # max(min_compact_entries, ceil(tau·N)), exact
+    def should_compact(self, buffer_entries: int, main_entries: int) -> bool   # the shared trigger rule
 
 @dataclass(slots=True)
 class IndexStats:
@@ -515,7 +525,7 @@ class TrigramIndex(Protocol):
 | `update_file_full(fid, text)` | Replaces the whole content of the file. |
 | `query(p)` | Returns `{fid : normalize(p) in file_text(fid)}`. If `p == ""`, returns all live fids. |
 | `compact()` | Afterwards `buffer_entries == 0`. Safe to call when `B` is already empty (no-op, not counted). |
-| Auto-compaction | After every mutating operation: if `auto_compact` and `buffer_entries ≥ max(min_compact_entries, ceil(tau·main_entries))`, call `compact()`. |
+| Auto-compaction | After every mutating operation: if `config.should_compact(buffer_entries, main_entries)` (that is, `auto_compact` and `buffer_entries ≥ max(min_compact_entries, ceil(tau·main_entries))`), call `compact()`. |
 
 **Exception hierarchy (`errors.py`):** `TrigramIndexError` is the base class, with subclasses
 `UnknownFileError(KeyError)`, `InvalidRangeError(ValueError)`, `IndexStateError` and
