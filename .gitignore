@@ -1,0 +1,28 @@
+# Reference spec (kept local, not committed)
+docs/reference/*.docx
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Benchmarks (large / machine-specific)
+benchmarks/repos/
+benchmarks/cache/
+benchmarks/results/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,10 @@
+{
+  "commits": 1000,
+  "taus": [0.02, 0.05, 0.10, 0.20],
+  "seed": 42,
+  "repos": [
+    {"name": "flask", "url": "https://github.com/pallets/flask", "extensions": [".py"]},
+    {"name": "requests", "url": "https://github.com/psf/requests", "extensions": [".py"]},
+    {"name": "redis", "url": "https://github.com/redis/redis", "extensions": [".c", ".h"]}
+  ]
+}
