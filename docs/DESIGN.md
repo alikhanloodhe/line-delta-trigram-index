@@ -576,6 +576,11 @@ store: LineStore
      `chars_tokenized`.
   3. Add `fid` to `buf[g]` for every `g ∈ T`, set `buf_by_file[fid] = T`, and add `stale.add(fid)`.
   4. `_maybe_compact()`.
+
+  `update_file_full` first compares the normalized new text with the stored text (one O(L) string
+  comparison). If they are equal, the call is a no-op: the file is not tombstoned or re-buffered
+  (TC-15). File-level engines skip unmodified documents in the same way, so this makes the baseline
+  stronger. It does not use `trim_common` and does not add to `chars_compared`.
 - **`add_file`**: store the file, then `_reindex(fid)`. A new fid has no main postings, so marking
   it stale costs nothing.
 - **`delete_file`**: remove the fid from the buffer as in step 1, `stale.add(fid)`, remove it from
@@ -619,6 +624,10 @@ The SDLC code used a `defaultdict`, which carries exactly that risk.
 - `update_file_full`: run `trim_common(old_chunks, to_chunks(new_text))` (M8) to find the changed
   range `(s, e, middle)`. If nothing changed, return. Otherwise call `update_lines(fid, s, e, middle)`.
   This costs O(L) for comparison (counted in `chars_compared`) but only O(k) for tokenization.
+  The implementation runs the same splice-and-window path as `update_lines` but counts the call
+  in `full_updates` only, not in `line_edits`. `chars_compared` grows by the old file's characters
+  in the common prefix and suffix, which `trim_common` compares in full. The other characters stop
+  at the first difference, so this is a slight undercount of the work.
 - `add_file`: `_apply_delta(fid, count(text))`.
 - `delete_file`: `_apply_delta(fid, −count(store.remove(fid)))`. This costs O(L), but compaction
   then only has to touch trigrams that are present in `B` (the SDLC's Edge Case 5, option a).
@@ -642,6 +651,9 @@ Approach: a simple prefix/suffix trim, not Myers' algorithm. It is deterministic
 already isolates a single edited region exactly. If a file has several separate edit regions, the
 trim yields one span covering all of them. That is still correct, and it is conservative in the
 baseline's favour. Both inputs are canonical chunk lists, so the splice result is canonical too.
+In fact `canonical_splice` never widens this range: a chunk without `\n` can only be the last
+one, so it can never sit just before a non-empty middle, or end a middle that has a suffix after
+it. `test_line_diff` checks this on 2,000 seeded cases.
 
 ### M9 — `replay/`: turning Git history into an edit workload
 
@@ -842,6 +854,10 @@ function _apply_delta(fid, local):
 ```
 Note: `prev = 0` with `new = 0` cannot happen, because `d ≠ 0`.
 
+In `engines/delta.py`, `_maybe_compact()` is called by each public operation after its counters
+are updated, rather than inside `_apply_delta`, the same as the baseline. The trigger behaviour is
+unchanged.
+
 ### 7.3 Line-Delta `compact`
 ```
 function compact():
@@ -862,6 +878,10 @@ function compact():
     delta_buf.clear(); _buffer_entries ← 0
     record timing in stats (total, max, last); stats.compactions += 1
 ```
+In `engines/delta.py` the merged lists for **every** touched trigram are built first and only then
+installed, so atomicity covers the whole compaction, not just each trigram. The two "assert"
+steps raise `InvariantViolation` (INV-03) rather than using `assert`, so they still run under
+`python -O`. If one fails, the index and the buffer are left unchanged.
 
 ### 7.4 Query (shared skeleton, with an engine-specific `live(g, f)` and `candidates(g)`)
 
@@ -1037,6 +1057,24 @@ TC-01 … TC-12 are taken from SDLC §5.2 unchanged. TC-13 … TC-15 are new.
 - **When a mismatch happens:** print the seed, the step number and the last 20 operations so the
   failure can be reproduced.
 - Seed 42 runs in the default suite. Seeds 1–20 with 10,000 steps each are marked `@slow`.
+
+**As implemented** (`run_fuzz(seed, steps, ...)` in `tests/fuzz/fuzzer.py`):
+- Besides the oracle, a plain-string model is kept. After **every** step, the touched file's text
+  and line count must match the model in every engine. This checks the canonical-splice
+  postcondition end to end. Query results are compared with both the model and the oracle.
+- After **every** compaction (detected through `stats.compactions`), `buffer_entries` must be 0
+  and `audit()` must pass (INV-06), as well as at every checkpoint.
+- `update_file_full` steps are a mix of unchanged text (half of them CRLF-encoded, TC-15), one
+  local change (the common watcher-mode case) and a completely new text. `update_lines` ranges
+  are mostly local (≤ 3 lines), and occasionally span the rest of the file.
+- The token set also contains a lone `\r`, `\x0b`, `\x0c` and U+2028, so normalization and non-LF
+  separators (TC-13) are exercised.
+- Any exception raised by an engine counts as a failure. The `FuzzFailure` message gives the seed,
+  the step, the last 20 operations and the exact command to reproduce them:
+  `python tests/fuzz/fuzzer.py --seed N --steps M`.
+- `test_differential_fuzz.py` also checks that the fuzzer catches deliberately broken engines:
+  one that drops a query result, one that forgets the 2-character boundary context (risk R-01)
+  and one that does not cancel a deleted file's postings.
 
 ---
 

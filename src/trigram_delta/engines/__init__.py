@@ -13,6 +13,7 @@ from collections.abc import Callable
 from trigram_delta.core.config import IndexConfig
 from trigram_delta.core.protocol import TrigramIndex
 from trigram_delta.engines.baseline import FileDirtyBufferIndex
+from trigram_delta.engines.delta import LineDeltaIndex
 from trigram_delta.engines.oracle import BruteForceOracle
 
 __all__ = [
@@ -20,6 +21,7 @@ __all__ = [
     "BruteForceOracle",
     "EngineFactory",
     "FileDirtyBufferIndex",
+    "LineDeltaIndex",
     "create_engine",
 ]
 
@@ -28,8 +30,9 @@ EngineFactory = Callable[[IndexConfig | None], TrigramIndex]
 ENGINE_REGISTRY: dict[str, EngineFactory] = {
     BruteForceOracle.name: BruteForceOracle,
     FileDirtyBufferIndex.name: FileDirtyBufferIndex,
+    LineDeltaIndex.name: LineDeltaIndex,
 }
-"""Engine name → factory. The Line-Delta engine (S5) is added here."""
+"""Engine name → factory: ``"oracle"``, ``"baseline"`` and ``"delta"``."""
 
 
 def create_engine(name: str, config: IndexConfig | None = None) -> TrigramIndex:

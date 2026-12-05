@@ -64,6 +64,22 @@ def test_repeated_edits_replace_rather_than_accumulate() -> None:
     eng.audit()
 
 
+def test_update_file_full_unchanged_text_is_noop() -> None:
+    """TC-15: an unchanged text is skipped, so the file is not tombstoned or re-buffered."""
+    eng = _manual()
+    eng.bulk_load([BIG_FILE])
+    tokenized = eng.stats.chars_tokenized
+    eng.update_file_full(0, BIG_FILE.replace("\n", "\r\n"))  # same text after normalization
+    assert eng.buffer_entries == 0
+    assert 0 not in eng.stale
+    assert eng.stats.chars_tokenized == tokenized
+    assert eng.stats.full_updates == 1
+    eng.update_file_full(0, BIG_FILE + "tail\n")  # a real change re-tokenizes the whole file
+    assert eng.stats.chars_tokenized - tokenized == len(BIG_FILE) + len("tail\n")
+    assert 0 in eng.stale
+    eng.audit()
+
+
 def test_delete_tombstones_and_drops_buffer() -> None:
     eng = _manual()
     eng.bulk_load(["alpha beta\n", "gamma delta\n"])

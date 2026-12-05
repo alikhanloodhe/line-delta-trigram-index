@@ -25,6 +25,7 @@ from trigram_delta.core.config import IndexConfig
 from trigram_delta.core.errors import IndexStateError, InvariantViolation
 from trigram_delta.core.line_store import LineStore
 from trigram_delta.core.stats import CompactionHook, IndexStats
+from trigram_delta.core.text import normalize
 from trigram_delta.core.trigrams import trigram_set
 from trigram_delta.engines._shared import audit_store, merge_sorted_disjoint, rarest_first_query
 
@@ -110,10 +111,17 @@ class FileDirtyBufferIndex:
         self._maybe_compact()
 
     def update_file_full(self, fid: int, new_text: str) -> None:
-        """Replace the file's content and re-tokenize all of it. O(L + U_F)."""
+        """Replace the file's content and re-tokenize all of it. O(L + U_F).
+
+        An unchanged (normalized) text is a no-op, as in any file-level engine that skips
+        unmodified documents (TC-15). The equality test is one O(L) string comparison.
+        """
+        unchanged = normalize(new_text) == self._store.text(fid)  # raises UnknownFileError
+        self.stats.full_updates += 1
+        if unchanged:
+            return
         self._store.replace_all(fid, new_text)
         self._reindex(fid)
-        self.stats.full_updates += 1
         self._maybe_compact()
 
     def compact(self) -> None:
