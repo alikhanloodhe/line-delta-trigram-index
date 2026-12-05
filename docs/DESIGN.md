@@ -218,6 +218,7 @@ DAA-Project/
 │       │   └── errors.py             # M4: exception hierarchy
 │       ├── engines/
 │       │   ├── __init__.py           # ENGINE_REGISTRY: name → class
+│       │   ├── _shared.py            # private: rarest-first query (§7.4), sorted merge, store audit
 │       │   ├── oracle.py             # M5: BruteForceOracle
 │       │   ├── baseline.py           # M6: FileDirtyBufferIndex
 │       │   └── delta.py              # M7: LineDeltaIndex
@@ -863,6 +864,9 @@ function compact():
 ```
 
 ### 7.4 Query (shared skeleton, with an engine-specific `live(g, f)` and `candidates(g)`)
+
+Implemented once in `engines/_shared.py` as `rarest_first_query`, so both indexed engines run
+exactly the same procedure.
 ```
 function query(pattern):
     p ← normalize(pattern); stats.queries += 1
