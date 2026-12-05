@@ -10,10 +10,11 @@ from collections.abc import Sequence
 from typing import ClassVar
 
 from trigram_delta.core.config import IndexConfig
-from trigram_delta.core.errors import IndexStateError, InvariantViolation
+from trigram_delta.core.errors import IndexStateError
 from trigram_delta.core.line_store import LineStore
 from trigram_delta.core.stats import CompactionHook, IndexStats
-from trigram_delta.core.text import normalize, split_lines_lf
+from trigram_delta.core.text import normalize
+from trigram_delta.engines._shared import audit_store
 
 __all__ = ["BruteForceOracle"]
 
@@ -98,10 +99,4 @@ class BruteForceOracle:
 
     def audit(self) -> None:
         """Check INV-01 (canonical chunks and a consistent text cache) for every live file."""
-        for fid in self._store.ids():
-            chunks = list(self._store.chunks(fid))
-            joined = "".join(chunks)
-            if chunks != split_lines_lf(joined):
-                raise InvariantViolation(f"INV-01: file {fid} chunks are not canonical")
-            if self._store.text(fid) != joined:
-                raise InvariantViolation(f"INV-01: file {fid} text cache is stale")
+        audit_store(self._store)

@@ -12,16 +12,24 @@ from collections.abc import Callable
 
 from trigram_delta.core.config import IndexConfig
 from trigram_delta.core.protocol import TrigramIndex
+from trigram_delta.engines.baseline import FileDirtyBufferIndex
 from trigram_delta.engines.oracle import BruteForceOracle
 
-__all__ = ["ENGINE_REGISTRY", "BruteForceOracle", "EngineFactory", "create_engine"]
+__all__ = [
+    "ENGINE_REGISTRY",
+    "BruteForceOracle",
+    "EngineFactory",
+    "FileDirtyBufferIndex",
+    "create_engine",
+]
 
 EngineFactory = Callable[[IndexConfig | None], TrigramIndex]
 
 ENGINE_REGISTRY: dict[str, EngineFactory] = {
     BruteForceOracle.name: BruteForceOracle,
+    FileDirtyBufferIndex.name: FileDirtyBufferIndex,
 }
-"""Engine name → factory. The Baseline (S4) and Line-Delta (S5) engines are added here."""
+"""Engine name → factory. The Line-Delta engine (S5) is added here."""
 
 
 def create_engine(name: str, config: IndexConfig | None = None) -> TrigramIndex:
