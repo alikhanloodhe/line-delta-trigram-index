@@ -514,6 +514,10 @@ class TrigramIndex(Protocol):
     def audit(self) -> None           # checks all applicable invariants, raises InvariantViolation
 ```
 
+**Construction.** Every engine is built as `EngineClass(config: IndexConfig | None = None)`, where
+`None` means the default config. `engines/__init__.py` provides `ENGINE_REGISTRY` (name → factory)
+and `create_engine(name, config=None)`. Code outside `engines/` creates engines only through these.
+
 **Semantics every engine must follow**
 
 | Operation | Contract |
@@ -545,6 +549,7 @@ def bucket_sort_by_fid(entries_by_trigram: Mapping[str, Iterable[tuple[int, T]]]
 - `query`: for every live fid, test `pattern in store.text(fid)`. Cost O(total chars).
 - `compact` does nothing. `main_entries` and `buffer_entries` are always 0. `audit` checks INV-01.
 - This engine is the ground truth for every correctness test. It must stay **trivially simple**.
+- `bulk_load` is simply `add_file` in a loop. "Fresh" means no file id has been assigned yet.
 
 ### M6 — `engines/baseline.py`: `FileDirtyBufferIndex`
 
