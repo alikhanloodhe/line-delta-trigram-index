@@ -1,0 +1,25 @@
+diff --git a/add_nl.py b/add_nl.py
+index 1111111..2222222 100644
+--- a/add_nl.py
++++ b/add_nl.py
+@@ -2 +2 @@
+-b
+\ No newline at end of file
++b
+diff --git a/remove_nl.py b/remove_nl.py
+index 1111111..2222222 100644
+--- a/remove_nl.py
++++ b/remove_nl.py
+@@ -2 +2 @@
+-b
++b
+\ No newline at end of file
+diff --git a/both_no_nl.py b/both_no_nl.py
+index 1111111..2222222 100644
+--- a/both_no_nl.py
++++ b/both_no_nl.py
+@@ -2 +2 @@
+-old_last
+\ No newline at end of file
++new_last
+\ No newline at end of file

@@ -1,0 +1,17 @@
+diff --git a/logo.png b/logo.png
+new file mode 100644
+index 0000000..abcdef0
+Binary files /dev/null and b/logo.png differ
+diff --git a/data.bin b/data.bin
+index 1111111..2222222 100644
+GIT binary patch
+literal 4
+LcmZQzU|<5P002M$
+
+diff --git "a/dir/tab\tname.py" "b/dir/tab\tname.py"
+new file mode 100644
+index 0000000..3333333
+--- /dev/null
++++ "b/dir/tab\tname.py"
+@@ -0,0 +1 @@
++x = 42

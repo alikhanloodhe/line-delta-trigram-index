@@ -1,0 +1,25 @@
+diff --git a/added_nonempty.py b/added_nonempty.py
+new file mode 100644
+index 0000000..1234567
+--- /dev/null
++++ b/added_nonempty.py
+@@ -0,0 +1,2 @@
++def hello():
++    return 1
+diff --git a/added_empty.py b/added_empty.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/deleted_nonempty.py b/deleted_nonempty.py
+deleted file mode 100644
+index 1234567..0000000
+--- a/deleted_nonempty.py
++++ /dev/null
+@@ -1,2 +0,0 @@
+-x = 1
+-y = 2
+diff --git a/deleted_empty.py b/deleted_empty.py
+deleted file mode 100644
+index e69de29..0000000
+diff --git a/chmod_only.py b/chmod_only.py
+old mode 100644
+new mode 100755

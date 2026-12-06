@@ -1,0 +1,13 @@
+diff --git a/src/app.py b/src/app.py
+index 1111111..2222222 100644
+--- a/src/app.py
++++ b/src/app.py
+@@ -0,0 +1,2 @@ def header():
++# header 1
++# header 2
+@@ -3 +5 @@ def compute():
+-    return old_value
++    return new_value
+@@ -8,2 +10,0 @@ def dead_code():
+-    unused_a = 1
+-    unused_b = 2

@@ -1,0 +1,9 @@
+diff --git a/mixed.py b/mixed.py
+index 1111111..2222222 100644
+--- a/mixed.py
++++ b/mixed.py
+@@ -1,2 +1,2 @@
+-old_crlf
+-old_seplinepart
++new_crlf
++new_sepline end
