@@ -26,6 +26,7 @@ trigram_delta = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra"
 markers = [
     "slow: long fuzz runs and extra seeds (deselect with -m 'not slow')",
